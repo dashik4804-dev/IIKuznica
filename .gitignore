@@ -1,0 +1,54 @@
+# Секретные данные
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+
+# Виртуальное окружение
+.venv/
+venv/
+env/
+
+# Кэш Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Модели и кэш
+models/
+model_cache/
+hf_cache/
+pip_cache/
+temp/
+*.safetensors
+*.onnx
+*.onnx.data
+
+# Корпоративные данные
+docs/
+chroma_db/
+*.sqlite
+*.sqlite3
+*.sqlite3-*
+*.db
+*.db-*
+
+# Резервные копии
+backup*/
+*_backup.py
+*.zip
+
+# Логи
+*.log
+logs/
+
+# Настройки редакторов
+.vscode/
+.idea/
+.ipynb_checkpoints/
+
+# Системные файлы
+.DS_Store
+Thumbs.db
