@@ -45,7 +45,7 @@ LEXICAL_K = 3
 METADATA_K = 5
 MAX_REWRITES = 3
 MAX_RETRY_SOURCES = 24
-INITIAL_CONTEXT = 12
+INITIAL_CONTEXT = 8
 
 # Максимальное количество уточняющих вопросов
 # в рамках одного исходного запроса.
@@ -605,7 +605,7 @@ class RAGAgent:
             if words and old and len(words & old) / len(words | old) >= 0.8:
                 return None
         data = {"question": question, "history": [], "proposal": proposal,
-                "sources": sources}
+                "sources": self.llm_sources(sources)}
         verdict = self.llm.generate(CLARIFICATION_CHECK_PROMPT, json.dumps(data, ensure_ascii=False))
         if verdict.get("approved") is not True:
             print("Decision Guard: уточнение не прошло смысловую проверку")
@@ -756,7 +756,7 @@ class RAGAgent:
     def validate_answer(self, question, history, evidence, sources):
         ids = {item["source_id"] for item in evidence}
         data = {"question": question, "conversation_history": history,
-                "evidence": evidence, "sources": sources}
+                "evidence": evidence, "sources": self.llm_sources(sources)}
         result = self.llm.generate(VALIDATION_PROMPT, json.dumps(data, ensure_ascii=False))
         if not isinstance(result, dict) or result.get("decision") not in {"valid", "partial", "retry", "clarification"}:
             raise ValueError("Некорректная проверка релевантности")
@@ -765,6 +765,11 @@ class RAGAgent:
     # ========================================================
     # 6. ФОРМИРОВАНИЕ ЗАПРОСА К ЯЗЫКОВОЙ МОДЕЛИ
     # ========================================================
+
+    @staticmethod
+    def llm_sources(sources):
+        # Не передаём технические оценки поиска; текст и ID не меняем.
+        return [{k: row[k] for k in ("source_id", "document", "section", "point", "text", "page", "page_end") if k in row} for row in sources]
 
     def build_prompt(self, question, sources, history):
         """
@@ -783,7 +788,7 @@ class RAGAgent:
         prompt_data = {
             "question": question,
             "conversation_history": history,
-            "sources": sources
+            "sources": self.llm_sources(sources)
         }
 
         return (
@@ -792,7 +797,7 @@ class RAGAgent:
             + json.dumps(
                 prompt_data,
                 ensure_ascii=False,
-                indent=2
+                separators=(",", ":")
             )
         )
 
@@ -1131,8 +1136,8 @@ class RAGAgent:
             if exact:
                 sources = self.context_sources(search_question, sources)
             else:
-                # Ранжируем связанные пункты вместе с исходными кандидатами.
-                sources = self.rank_sources(search_question, self.add_neighbors(search_question, sources), cache)
+                # Первый проход уже ранжировал кандидатов. Связанные пункты
+                # будут добавлены при расширении, если подтверждений недостаточно.
                 sources = sources[:INITIAL_CONTEXT]
         else:
             sources = self.context_sources(search_question, sources)

@@ -1,6 +1,7 @@
 """Сменяемый адаптер языковой модели. Не зависит от ChromaDB и Gradio."""
 import os
 import json
+import time
 from pathlib import Path
 from dotenv import load_dotenv
 from openai import OpenAI, APIError
@@ -88,7 +89,7 @@ class OpenAIAdapter(LLMAdapter):
         self.client = OpenAI(
             api_key=api_key,
             base_url=base_url,
-            timeout=float(os.getenv("LLM_TIMEOUT", "120")),
+            timeout=min(float(os.getenv("LLM_TIMEOUT", "60")), 60.0),
             max_retries=0
         )
 
@@ -101,10 +102,14 @@ class OpenAIAdapter(LLMAdapter):
 
     def _request(self, **kwargs):
         # Преобразуем ошибки конкретного SDK в общий тип ошибки адаптера.
+        started = time.monotonic()
+        print("LLM: начало вызова; символов входа:", sum(len(m["content"]) for m in kwargs.get("messages", [])), flush=True)
         try:
             return self.client.chat.completions.create(**kwargs)
         except APIError as error:
             raise LLMRequestError(type(error).__name__, getattr(error, "status_code", None)) from error
+        finally:
+            print(f"LLM: вызов завершён за {time.monotonic()-started:.2f} сек.", flush=True)
 
     def _generate_once(self, system_prompt, user_prompt):
         """

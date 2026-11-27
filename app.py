@@ -189,7 +189,7 @@ def build_app():
                     concurrency_id='agent', concurrency_limit=1)
         quality.click(lambda q: q, last_question, draft,
                       concurrency_id='agent', concurrency_limit=1)
-        submit.click(submit_ticket, [draft, scope], ticket_status, concurrency_id='agent', concurrency_limit=1)
+        submit.click(submit_ticket, [draft, scope], ticket_status, concurrency_id='tickets', concurrency_limit=1)
         with gr.Tab('Служба качества (демо)'):
             gr.Markdown('Публикуйте только проверенные сведения. В публичном режиме требуется роль администратора.')
             refresh = gr.Button('Обновить список обращений')
@@ -201,7 +201,7 @@ def build_app():
             confirmed = gr.Checkbox(label='Ответ проверен и разрешён к публикации')
             publish = gr.Button('Опубликовать в базе знаний', variant='primary')
             publication_status = gr.Textbox(label='Результат', interactive=False)
-            refresh.click(refresh_tickets, None, [table,ticket], concurrency_id='agent', concurrency_limit=1)
+            refresh.click(refresh_tickets, None, [table,ticket], concurrency_id='tickets', concurrency_limit=1)
 
             publish.click(publish_ticket, [ticket,answer,reviewer,reference,confirmed], publication_status, concurrency_id='agent', concurrency_limit=1).then(refresh_tickets, None, [table,ticket])
         with gr.Tab('База знаний'):
